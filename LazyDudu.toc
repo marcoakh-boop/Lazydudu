@@ -1,0 +1,7 @@
+## Interface: 11200
+## Title: LazyDudu
+## Notes: Feral Druid rotation helper for Turtle WoW. Supports Bear Tank and Cat DPS.
+## Author: Marco
+## DefaultState: enabled
+## SavedVariables: LazyDudu_Configuration
+LazyDudu.xml

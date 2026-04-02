@@ -1,0 +1,5 @@
+<Bindings>
+  <Binding name="LAZYDUDU" header="LAZYDUDU">
+    LazyDudu_Run();
+  </Binding>
+</Bindings>
