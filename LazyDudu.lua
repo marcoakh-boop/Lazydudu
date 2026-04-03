@@ -16,6 +16,9 @@ function LazyDudu_Configuration_Init()
   if cfg["Debug"]       == nil then cfg["Debug"]       = false; end
   if cfg["MaulRage"]    == nil then cfg["MaulRage"]    = 35;    end
   if cfg["SwipeRage"]   == nil then cfg["SwipeRage"]   = 50;    end
+  if cfg["RakeEnergy"]  == nil then cfg["RakeEnergy"]  = 35;    end
+  if cfg["ClawEnergy"]  == nil then cfg["ClawEnergy"]  = 40;    end
+  if cfg["IdolOfFerocity"] == nil then cfg["IdolOfFerocity"] = false; end
   if cfg["MinimapAngle"] == nil then cfg["MinimapAngle"] = 210;  end
 end
 
@@ -109,7 +112,7 @@ end);
 
 _minimapBtn:SetScript("OnEnter", function()
   GameTooltip:SetOwner(_minimapBtn, "ANCHOR_LEFT");
-  GameTooltip:AddLine("|cffff8800LazyDudu|r - Bear Tank");
+  GameTooltip:AddLine("|cffff8800LazyDudu|r - Feral Druid");
   GameTooltip:AddLine("Left-click: Open config", 0.7, 0.7, 0.7);
   GameTooltip:AddLine("/lazydudu config", 0.7, 0.7, 0.7);
   GameTooltip:AddLine("Drag: Move icon", 0.7, 0.7, 0.7);
@@ -122,6 +125,9 @@ _minimapBtn:SetScript("OnLeave", function() GameTooltip:Hide(); end);
 -- ============================================================
 local _maulRageVal;
 local _swipeRageVal;
+local _rakeEnergyVal;
+local _clawEnergyVal;
+local _idolCheckbox;
 
 local function MakeLabel(parent, text, x, y)
   local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall");
@@ -148,7 +154,7 @@ end
 -- ============================================================
 _configFrame = CreateFrame("Frame", "LazyDuduConfigFrame", UIParent);
 _configFrame:SetWidth(300);
-_configFrame:SetHeight(220);
+_configFrame:SetHeight(400);
 _configFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 50);
 _configFrame:SetBackdrop({
   bgFile   = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -182,25 +188,77 @@ _div:SetPoint("TOPLEFT",  _configFrame, "TOPLEFT",  14, -36);
 _div:SetPoint("TOPRIGHT", _configFrame, "TOPRIGHT", -14, -36);
 _div:SetTexture(0.5, 0.5, 0.5, 0.8);
 
-MakeLabel(_configFrame, LAZYDUDU_UI_MAUL_RAGE, 14, -46);
-_maulRageVal = MakeLabel(_configFrame, "", 200, -46);
-MakeSlider("LazyDuduMaulRage", _configFrame, 7, 80, 1, 14, -66, 260, function()
+-- Bear section header
+local _bearHeader = _configFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal");
+_bearHeader:SetPoint("TOPLEFT", _configFrame, "TOPLEFT", 14, -44);
+_bearHeader:SetText("|cffff8800" .. LAZYDUDU_UI_BEAR_HEADER .. "|r");
+
+MakeLabel(_configFrame, LAZYDUDU_UI_MAUL_RAGE, 14, -62);
+_maulRageVal = MakeLabel(_configFrame, "", 200, -62);
+MakeSlider("LazyDuduMaulRage", _configFrame, 7, 80, 1, 14, -82, 260, function()
   local v = math.floor(this:GetValue());
   LazyDudu_Configuration["MaulRage"] = v;
   _maulRageVal:SetText(v);
 end);
 
-MakeLabel(_configFrame, LAZYDUDU_UI_SWIPE_RAGE, 14, -106);
-_swipeRageVal = MakeLabel(_configFrame, "", 200, -106);
-MakeSlider("LazyDuduSwipeRage", _configFrame, 15, 100, 1, 14, -126, 260, function()
+MakeLabel(_configFrame, LAZYDUDU_UI_SWIPE_RAGE, 14, -118);
+_swipeRageVal = MakeLabel(_configFrame, "", 200, -118);
+MakeSlider("LazyDuduSwipeRage", _configFrame, 15, 100, 1, 14, -138, 260, function()
   local v = math.floor(this:GetValue());
   LazyDudu_Configuration["SwipeRage"] = v;
   _swipeRageVal:SetText(v);
 end);
 
+-- Divider between bear and cat
+local _div2 = _configFrame:CreateTexture(nil, "ARTWORK");
+_div2:SetHeight(1);
+_div2:SetPoint("TOPLEFT",  _configFrame, "TOPLEFT",  14, -172);
+_div2:SetPoint("TOPRIGHT", _configFrame, "TOPRIGHT", -14, -172);
+_div2:SetTexture(0.5, 0.5, 0.5, 0.8);
+
+-- Cat section header
+local _catHeader = _configFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal");
+_catHeader:SetPoint("TOPLEFT", _configFrame, "TOPLEFT", 14, -180);
+_catHeader:SetText("|cffff8800" .. LAZYDUDU_UI_CAT_HEADER .. "|r");
+
+MakeLabel(_configFrame, LAZYDUDU_UI_RAKE_ENERGY, 14, -198);
+_rakeEnergyVal = MakeLabel(_configFrame, "", 200, -198);
+MakeSlider("LazyDuduRakeEnergy", _configFrame, 20, 50, 1, 14, -218, 260, function()
+  local v = math.floor(this:GetValue());
+  LazyDudu_Configuration["RakeEnergy"] = v;
+  _rakeEnergyVal:SetText(v);
+end);
+
+MakeLabel(_configFrame, LAZYDUDU_UI_CLAW_ENERGY, 14, -254);
+_clawEnergyVal = MakeLabel(_configFrame, "", 200, -254);
+MakeSlider("LazyDuduClawEnergy", _configFrame, 20, 55, 1, 14, -274, 260, function()
+  local v = math.floor(this:GetValue());
+  LazyDudu_Configuration["ClawEnergy"] = v;
+  _clawEnergyVal:SetText(v);
+end);
+
+-- Idol of Ferocity checkbox
+_idolCheckbox = CreateFrame("CheckButton", "LazyDuduIdolCheck", _configFrame, "UICheckButtonTemplate");
+_idolCheckbox:SetPoint("TOPLEFT", _configFrame, "TOPLEFT", 10, -306);
+_idolCheckbox:SetWidth(24);
+_idolCheckbox:SetHeight(24);
+getglobal("LazyDuduIdolCheckText"):SetText(LAZYDUDU_UI_IDOL_OF_FEROCITY);
+_idolCheckbox:SetScript("OnClick", function()
+  local checked = (this:GetChecked() == 1);
+  LazyDudu_Configuration["IdolOfFerocity"] = checked;
+  if checked then
+    LazyDudu_Configuration["RakeEnergy"] = 32;
+    LazyDudu_Configuration["ClawEnergy"] = 37;
+  else
+    LazyDudu_Configuration["RakeEnergy"] = 35;
+    LazyDudu_Configuration["ClawEnergy"] = 40;
+  end
+  LazyDudu_ConfigFrame_Refresh();
+end);
+
 local _note = _configFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall");
-_note:SetPoint("TOPLEFT", _configFrame, "TOPLEFT", 14, -166);
-_note:SetText("|cff888888Rage thresholds control when Maul/Swipe are used.\nSavage Bite is always cast on cooldown (25 rage).|r");
+_note:SetPoint("TOPLEFT", _configFrame, "TOPLEFT", 14, -340);
+_note:SetText("|cff888888Thresholds control when abilities are used.\nIdol checkbox auto-sets Rake/Claw energy costs.|r");
 
 -- ============================================================
 -- Config Frame Refresh
@@ -211,6 +269,11 @@ function LazyDudu_ConfigFrame_Refresh()
   getglobal("LazyDuduSwipeRage"):SetValue(cfg["SwipeRage"]);
   _maulRageVal:SetText(cfg["MaulRage"]);
   _swipeRageVal:SetText(cfg["SwipeRage"]);
+  getglobal("LazyDuduRakeEnergy"):SetValue(cfg["RakeEnergy"]);
+  getglobal("LazyDuduClawEnergy"):SetValue(cfg["ClawEnergy"]);
+  _rakeEnergyVal:SetText(cfg["RakeEnergy"]);
+  _clawEnergyVal:SetText(cfg["ClawEnergy"]);
+  _idolCheckbox:SetChecked(cfg["IdolOfFerocity"]);
 end
 
 -- ============================================================

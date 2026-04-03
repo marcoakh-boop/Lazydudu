@@ -24,6 +24,11 @@ SLASH_LAZYDUDU_DISABLED = "disabled";
 SLASH_LAZYDUDU_DEBUG    = "Debug";
 
 -- UI
-LAZYDUDU_UI_TITLE       = "LazyDudu - Bear Tank";
-LAZYDUDU_UI_MAUL_RAGE   = "Maul min rage:";
-LAZYDUDU_UI_SWIPE_RAGE  = "Swipe min rage:";
+LAZYDUDU_UI_TITLE              = "LazyDudu";
+LAZYDUDU_UI_BEAR_HEADER        = "Bear Tank";
+LAZYDUDU_UI_MAUL_RAGE          = "Maul min rage:";
+LAZYDUDU_UI_SWIPE_RAGE         = "Swipe min rage:";
+LAZYDUDU_UI_CAT_HEADER         = "Cat DPS";
+LAZYDUDU_UI_RAKE_ENERGY        = "Rake energy:";
+LAZYDUDU_UI_CLAW_ENERGY        = "Claw energy:";
+LAZYDUDU_UI_IDOL_OF_FEROCITY   = "Idol of Ferocity (-3 energy to Rake & Claw)";

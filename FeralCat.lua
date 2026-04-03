@@ -7,12 +7,12 @@
 
   Priority:
     1. Tiger's Fury (30 energy) - keep buff up always (18s duration)
-    2. Rake (35 energy)         - apply if missing on target
+    2. Rake (35 energy, 32 w/ Idol of Ferocity) - apply if missing on target
     3. Rip (30 energy, 4+ CP)   - apply if missing on target
     4. Ferocious Bite (35 energy) - main finisher, refreshes bleeds via Carnage
          >= 4 CP if a bleed is about to expire (< 4s)
          5 CP otherwise (100% Carnage chance)
-    5. Claw (40 energy)         - filler CP builder (+10% dmg per bleed)
+    5. Claw (40 energy, 37 w/ Idol of Ferocity) - filler CP builder (+10% dmg per bleed)
 ]]--
 
 -- ============================================================
@@ -106,6 +106,9 @@ function LazyDudu_Cat()
 
   local energy = UnitMana("player");
   local cp     = GetComboPoints();
+  local cfg    = LazyDudu_Configuration;
+  local rakeCost = cfg["RakeEnergy"];
+  local clawCost = cfg["ClawEnergy"];
 
   local rakeRemain = TargetDebuffRemaining(ABILITY_RAKE_CAT);
   local ripRemain  = TargetDebuffRemaining(ABILITY_RIP_CAT);
@@ -125,7 +128,7 @@ function LazyDudu_Cat()
 
   -- Priority 2: Rake (apply only if missing from target)
   if rakeRemain == 0 then
-    if Cast(ABILITY_RAKE_CAT, 35, energy) then
+    if Cast(ABILITY_RAKE_CAT, rakeCost, energy) then
       LazyDudu_Debug("Rake APPLY (" .. energy .. " energy)");
       return;
     end
@@ -155,14 +158,14 @@ function LazyDudu_Cat()
 
   -- Priority 5: Rake over Claw if bleed is expiring (< 4s) - also builds CP
   if rakeRemain > 0 and rakeRemain < 4 then
-    if Cast(ABILITY_RAKE_CAT, 35, energy) then
+    if Cast(ABILITY_RAKE_CAT, rakeCost, energy) then
       LazyDudu_Debug("Rake REFRESH (" .. energy .. " energy, was " .. string.format("%.1f", rakeRemain) .. "s)");
       return;
     end
   end
 
   -- Priority 6: Claw (filler CP builder)
-  if Cast(ABILITY_CLAW_CAT, 40, energy) then
+  if Cast(ABILITY_CLAW_CAT, clawCost, energy) then
     LazyDudu_Debug("Claw (" .. energy .. " energy, " .. cp .. " CP)");
     return;
   end
