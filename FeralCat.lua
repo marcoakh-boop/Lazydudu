@@ -69,8 +69,9 @@ end
 -- ============================================================
 -- Bleed immunity tracking (per-target, per-ability)
 -- ============================================================
-local rakeImmune = false;
-local ripImmune  = false;
+local rakeImmune      = false;
+local ripImmune       = false;
+local rakeHitPending  = false;
 
 -- ============================================================
 -- Debuff tracking via DoiteTrack API (real duration, works on bosses)
@@ -126,6 +127,15 @@ function LazyDudu_Cat()
   local cfg    = LazyDudu_Configuration;
   local rakeCost = cfg["RakeEnergy"];
   local clawCost = cfg["ClawEnergy"];
+
+  -- Detect Rake DoT immunity: direct damage landed but debuff never appeared
+  if rakeHitPending then
+    rakeHitPending = false;
+    if TargetDebuffRemaining(ABILITY_RAKE_CAT) == 0 then
+      rakeImmune = true;
+      LazyDudu_Debug("|cffff4444Rake DoT IMMUNE|r - direct hit landed but no debuff applied");
+    end
+  end
 
   local rakeRemain = TargetDebuffRemaining(ABILITY_RAKE_CAT);
   local ripRemain  = TargetDebuffRemaining(ABILITY_RIP_CAT);
@@ -262,10 +272,17 @@ function LazyDudu_Cat_OnEvent(event)
         LazyDudu_Debug("|cffff4444Rip IMMUNE|r - removed from rotation for this target");
       end
     end
+    -- Rake direct damage landed: flag pending to verify DoT applied on next rotation tick
+    if not rakeImmune and string.find(arg1, ABILITY_RAKE_CAT) then
+      if string.find(arg1, "hits") or string.find(arg1, "crits") then
+        rakeHitPending = true;
+      end
+    end
   end
 end
 
 function LazyDudu_Cat_Reset()
-  rakeImmune = false;
-  ripImmune  = false;
+  rakeImmune     = false;
+  ripImmune      = false;
+  rakeHitPending = false;
 end
