@@ -2,8 +2,9 @@
   LazyDudu - English Localization
 ]]--
 
-BINDING_NAME_LAZYDUDU    = "Rotation";
-BINDING_HEADER_LAZYDUDU  = "LazyDudu";
+BINDING_NAME_LAZYDUDU      = "Rotation";
+BINDING_NAME_LAZYDUDUSHRED = "Shred Rotation";
+BINDING_HEADER_LAZYDUDU    = "LazyDudu";
 
 -- Bear abilities (must match client locale)
 ABILITY_SAVAGE_BITE_BEAR = "Savage Bite";
@@ -16,6 +17,7 @@ ABILITY_RAKE_CAT           = "Rake";
 ABILITY_RIP_CAT            = "Rip";
 ABILITY_CLAW_CAT           = "Claw";
 ABILITY_FEROCIOUS_BITE_CAT = "Ferocious Bite";
+ABILITY_SHRED_CAT          = "Shred";
 
 -- Slash
 SLASH_LAZYDUDU_HELP     = "Usage: /lazydudu [config|debug|help]";

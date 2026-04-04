@@ -66,8 +66,25 @@ local function HasPlayerBuff(textureName)
   return false;
 end
 
+-- ============================================================
+-- Bleed immunity tracking (per-target, per-ability)
+-- ============================================================
+local rakeImmune = false;
+local ripImmune  = false;
+
+-- ============================================================
+-- Debuff tracking via DoiteTrack API (real duration, works on bosses)
+-- Fallback to pfUI libdebuff if DoiteAuras not installed
+-- ============================================================
 local function TargetDebuffRemaining(debuffName)
-  -- Use pfUI's libdebuff (nampower-backed) for accurate debuff tracking
+  -- Primary: DoiteTrack (real debuff duration, works past 16-debuff cap)
+  if DoiteTrack and DoiteTrack.GetAuraRemainingSecondsByName then
+    local rem = DoiteTrack:GetAuraRemainingSecondsByName(debuffName, "target");
+    if rem and rem > 0 then return rem; end
+    if rem then return 0; end -- DoiteTrack knows about this spell, it's not on target
+  end
+
+  -- Fallback: pfUI libdebuff (normal mobs under 16 debuffs)
   if pfUI and pfUI.api and pfUI.api.libdebuff then
     for i = 1, 16 do
       local name, _, _, _, _, _, timeleft = pfUI.api.libdebuff:UnitDebuff("target", i);
@@ -115,8 +132,8 @@ function LazyDudu_Cat()
   local hasTF      = HasPlayerBuff("Ability_Mount_JungleTiger");
 
   LazyDudu_Debug("CAT: " .. energy .. " energy | " .. cp .. " CP | TF:" .. (hasTF and "Y" or "N")
-    .. " | Rake:" .. string.format("%.1f", rakeRemain) .. "s"
-    .. " | Rip:" .. string.format("%.1f", ripRemain) .. "s");
+    .. " | Rake:" .. string.format("%.1f", rakeRemain) .. "s" .. (rakeImmune and " [IMMUNE]" or "")
+    .. " | Rip:" .. string.format("%.1f", ripRemain) .. "s" .. (ripImmune and " [IMMUNE]" or ""));
 
   -- Priority 1: Tiger's Fury (keep buff up always)
   if not hasTF then
@@ -126,16 +143,16 @@ function LazyDudu_Cat()
     end
   end
 
-  -- Priority 2: Rake (apply only if missing from target)
-  if rakeRemain == 0 then
+  -- Priority 2: Rake (apply only if missing from target, skip if immune)
+  if not rakeImmune and rakeRemain == 0 then
     if Cast(ABILITY_RAKE_CAT, rakeCost, energy) then
       LazyDudu_Debug("Rake APPLY (" .. energy .. " energy)");
       return;
     end
   end
 
-  -- Priority 3: Rip (apply only if missing, 4+ CP)
-  if cp >= 4 and ripRemain == 0 then
+  -- Priority 3: Rip (apply only if missing, 4+ CP, skip if immune)
+  if not ripImmune and cp >= 4 and ripRemain == 0 then
     if Cast(ABILITY_RIP_CAT, 30, energy) then
       LazyDudu_Debug("Rip APPLY @ " .. cp .. " CP (" .. energy .. " energy)");
       return;
@@ -145,19 +162,25 @@ function LazyDudu_Cat()
   -- Priority 4: Ferocious Bite (Carnage refreshes Rake+Rip)
   --   4+ CP if a bleed is about to expire (< 4s)
   --   5 CP otherwise for guaranteed Carnage refresh
-  local bleedUrgent = (rakeRemain > 0 and rakeRemain < 4) or (ripRemain > 0 and ripRemain < 4);
-  local cpReady = (bleedUrgent and cp >= 4) or (cp >= 5);
+  --   When bleed(s) are immune, relax the bleed-active requirement
+  local rakeOk = rakeImmune or (rakeRemain > 0);
+  local ripOk  = ripImmune  or (ripRemain > 0);
+  local bleedUrgent = (not rakeImmune and rakeRemain > 0 and rakeRemain < 4)
+                   or (not ripImmune  and ripRemain > 0  and ripRemain < 4);
+  local bothImmune = rakeImmune and ripImmune;
+  local cpReady = (bothImmune and cp >= 5) or (bleedUrgent and cp >= 4) or (cp >= 5);
 
-  if cpReady and rakeRemain > 0 and ripRemain > 0 then
+  if cpReady and rakeOk and ripOk then
     if Cast(ABILITY_FEROCIOUS_BITE_CAT, 35, energy) then
       LazyDudu_Debug("Ferocious Bite @ " .. cp .. " CP (" .. energy .. " energy"
-        .. (bleedUrgent and " URGENT" or "") .. ")");
+        .. (bleedUrgent and " URGENT" or "")
+        .. (bothImmune and " NO-BLEEDS" or "") .. ")");
       return;
     end
   end
 
   -- Priority 5: Rake over Claw if bleed is expiring (< 4s) - also builds CP
-  if rakeRemain > 0 and rakeRemain < 4 then
+  if not rakeImmune and rakeRemain > 0 and rakeRemain < 4 then
     if Cast(ABILITY_RAKE_CAT, rakeCost, energy) then
       LazyDudu_Debug("Rake REFRESH (" .. energy .. " energy, was " .. string.format("%.1f", rakeRemain) .. "s)");
       return;
@@ -172,12 +195,77 @@ function LazyDudu_Cat()
 end
 
 -- ============================================================
+-- Shred rotation (called by /lazydudushred)
+-- Tiger's Fury > Shred to 5 CP > Rip (or FB if Rip active/immune)
+-- ============================================================
+function LazyDudu_CatShred()
+  if not UnitExists("target") then return; end
+  if UnitIsDead("target") then return; end
+  if not LazyDudu_IsInCatForm() then return; end
+
+  local energy = UnitMana("player");
+  local cp     = GetComboPoints();
+  local ripRemain = TargetDebuffRemaining(ABILITY_RIP_CAT);
+  local hasTF    = HasPlayerBuff("Ability_Mount_JungleTiger");
+
+  LazyDudu_Debug("SHRED: " .. energy .. " energy | " .. cp .. " CP | TF:" .. (hasTF and "Y" or "N")
+    .. " | Rip:" .. string.format("%.1f", ripRemain) .. "s" .. (ripImmune and " [IMMUNE]" or ""));
+
+  -- Priority 1: Tiger's Fury
+  if not hasTF then
+    if Cast(ABILITY_TIGERS_FURY_CAT, 30, energy) then
+      LazyDudu_Debug("Tiger's Fury (" .. energy .. " energy)");
+      return;
+    end
+  end
+
+  -- Priority 2: At 5 CP, use Rip if missing and not immune, else Ferocious Bite
+  if cp >= 5 then
+    if not ripImmune and ripRemain == 0 then
+      if Cast(ABILITY_RIP_CAT, 30, energy) then
+        LazyDudu_Debug("Rip APPLY @ " .. cp .. " CP (" .. energy .. " energy)");
+        return;
+      end
+    else
+      if Cast(ABILITY_FEROCIOUS_BITE_CAT, 35, energy) then
+        LazyDudu_Debug("Ferocious Bite @ " .. cp .. " CP (" .. energy .. " energy)");
+        return;
+      end
+    end
+  end
+
+  -- Priority 3: Shred (CP builder, 48 energy)
+  if Cast(ABILITY_SHRED_CAT, 48, energy) then
+    LazyDudu_Debug("Shred (" .. energy .. " energy, " .. cp .. " CP)");
+    return;
+  end
+end
+
+-- ============================================================
 -- Event / Reset hooks
 -- ============================================================
 function LazyDudu_Cat_OnEvent(event)
-  -- Reserved for future tracking
+  if event == "PLAYER_TARGET_CHANGED" then
+    rakeImmune = false;
+    ripImmune  = false;
+  end
+
+  -- Detect bleed immunity from combat log
+  if event == "CHAT_MSG_SPELL_SELF_DAMAGE" and arg1 then
+    if string.find(arg1, "immune") then
+      if string.find(arg1, ABILITY_RAKE_CAT) then
+        rakeImmune = true;
+        LazyDudu_Debug("|cffff4444Rake IMMUNE|r - removed from rotation for this target");
+      end
+      if string.find(arg1, ABILITY_RIP_CAT) then
+        ripImmune = true;
+        LazyDudu_Debug("|cffff4444Rip IMMUNE|r - removed from rotation for this target");
+      end
+    end
+  end
 end
 
 function LazyDudu_Cat_Reset()
-  -- Reserved for future state reset
+  rakeImmune = false;
+  ripImmune  = false;
 end

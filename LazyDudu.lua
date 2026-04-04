@@ -307,10 +307,16 @@ end
 function LazyDudu_OnLoad()
   this:RegisterEvent("VARIABLES_LOADED");
   this:RegisterEvent("PLAYER_LEAVE_COMBAT");
+  this:RegisterEvent("PLAYER_TARGET_CHANGED");
+  this:RegisterEvent("CHAT_MSG_SPELL_SELF_DAMAGE");
 
   SlashCmdList["LAZYDUDU"] = LazyDudu_SlashCommand;
   SLASH_LAZYDUDU1 = "/lazydudu";
   SLASH_LAZYDUDU2 = "/ldd";
+
+  SlashCmdList["LAZYDUDUSHRED"] = function() LazyDudu_CatShred(); end;
+  SLASH_LAZYDUDUSHRED1 = "/lazydudushred";
+  SLASH_LAZYDUDUSHRED2 = "/ldshred";
 end
 
 function LazyDudu_OnEvent(event)

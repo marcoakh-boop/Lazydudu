@@ -2,4 +2,7 @@
   <Binding name="LAZYDUDU" header="LAZYDUDU">
     LazyDudu_Run();
   </Binding>
+  <Binding name="LAZYDUDUSHRED">
+    LazyDudu_CatShred();
+  </Binding>
 </Bindings>

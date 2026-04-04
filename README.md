@@ -6,7 +6,9 @@ A one-button Feral Druid rotation helper for **Turtle WoW** (1.12 vanilla client
 
 - **Form-aware**: same keybind/macro works in Bear Form and Cat Form
 - **Smart cooldown management**: tracks spell cooldowns to optimize rage/energy spending
-- **Debuff tracking**: uses pfUI's `libdebuff` (nampower-backed) for accurate target debuff durations
+- **Debuff tracking**: uses [DoiteAuras](https://github.com/Player-Doite/DoiteAuras) `DoiteTrack` API for accurate debuff durations, even on raid bosses past the 16-debuff cap. Falls back to pfUI's `libdebuff` if DoiteAuras is not installed.
+- **Bleed immunity detection**: automatically detects when a target is immune to Rake and/or Rip (tracked independently) and adapts the rotation accordingly
+- **Shred rotation**: separate `/lazydudushred` command for behind-the-boss Shred spam with Rip/FB finishers
 - **Configurable thresholds**: Maul and Swipe rage thresholds adjustable via config panel
 - **Minimap button**: drag-able icon for quick config access
 - **Debug mode**: detailed rotation logging to chat for troubleshooting
@@ -14,7 +16,8 @@ A one-button Feral Druid rotation helper for **Turtle WoW** (1.12 vanilla client
 ## Requirements
 
 - [Turtle WoW](https://turtle-wow.org/) client with **nampower.dll**
-- [pfUI](https://github.com/shagu/pfUI) (provides `libdebuff` for debuff duration tracking)
+- [DoiteAuras](https://github.com/Player-Doite/DoiteAuras) (provides accurate debuff tracking on raid bosses via `DoiteTrack` API) - **recommended**
+- [pfUI](https://github.com/shagu/pfUI) (optional fallback for debuff tracking via `libdebuff`)
 
 ## Installation
 
@@ -30,14 +33,20 @@ A one-button Feral Druid rotation helper for **Turtle WoW** (1.12 vanilla client
 ```
 Create a macro with `/lazydudu` (or `/ldd`) and spam it. The addon detects your current form and runs the appropriate rotation.
 
+For the Shred rotation (behind the boss):
+```
+/lazydudushred
+```
+
 ### Keybinding
-Open **Key Bindings** in the game menu, find the **LazyDudu** section, and bind a key to the rotation.
+Open **Key Bindings** in the game menu, find the **LazyDudu** section, and bind keys to the **Rotation** and/or **Shred Rotation**.
 
 ### Slash Commands
 
 | Command | Description |
 |---------|-------------|
 | `/lazydudu` | Run rotation (same as keybind) |
+| `/lazydudushred` or `/ldshred` | Run Shred rotation |
 | `/lazydudu config` | Open/close config panel |
 | `/lazydudu debug` | Toggle debug output |
 | `/ldd` | Short alias for `/lazydudu` |
@@ -81,6 +90,24 @@ Priority order:
 3. Apply Rip at 4+ CP
 4. Once both bleeds are up, Claw into Ferocious Bite - Carnage keeps bleeds rolling
 5. Only manually reapply Rake/Rip if they fall off completely
+
+### Bleed Immunity
+The addon detects when a target is immune to Rake and/or Rip via combat log parsing. Each ability is tracked independently:
+- **Rake immune only**: skips Rake, still applies Rip, Ferocious Bite only requires Rip active
+- **Rip immune only**: skips Rip, still applies Rake, Ferocious Bite only requires Rake active
+- **Both immune**: Claw spam + Ferocious Bite at 5 CP
+- Immunity flags reset when switching targets
+
+## Cat Shred Rotation
+
+Alternative rotation for use behind the boss (`/lazydudushred` or `/ldshred`). Uses Shred (48 energy) as the CP builder instead of Claw.
+
+Priority order:
+
+1. **Tiger's Fury** (30 energy) - keep buff up always
+2. **Rip** (30 energy, 5 CP) - apply if missing and not immune
+3. **Ferocious Bite** (35 energy, 5 CP) - if Rip is already active or target is bleed immune
+4. **Shred** (48 energy) - filler CP builder (must be behind target)
 
 ## File Structure
 
